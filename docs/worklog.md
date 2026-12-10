@@ -77,3 +77,16 @@ verified, review outcomes, anything left open. Decisions get an ADR; this log li
   - Claude session links removed from the commit messages before the first push
 - Found on Python 3.11: aiohttp serves `.js` as `application/javascript`; the test now
   accepts both JavaScript MIME types.
+
+## 2026-12-10 — same repo setup as charge-control and led-control
+
+- The owner's three public repos now share one setup:
+  - `SECURITY.md` (private reporting through GitHub); the README's Security section links to it
+  - bug report form (`.github/ISSUE_TEMPLATE/`) asking for phone, browser, session, version
+    and `phonepad doctor` output
+  - `release.yml`: a tag `vX.Y.Z` checks the version, runs CI (now `workflow_call`, no longer
+    run on tags) and creates the release from the changelog section; release steps in the README
+  - changelog link references; v0.1.0 release notes with joined lines and a README link
+  - Wiki and Projects switched off on GitHub
+- `AGENTS.md` no longer names a local conda environment; per-developer notes go in an
+  untracked `CLAUDE.local.md`.

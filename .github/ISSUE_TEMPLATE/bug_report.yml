@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work, such as pairing, the touchpad or typing.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include any error message on the phone or in the terminal.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser
+      description: Say whether you use the browser or the home-screen app.
+      placeholder: e.g. iPhone 13, iOS 18, Safari home-screen app
+    validations:
+      required: true
+  - type: input
+    id: laptop
+    attributes:
+      label: Distribution, desktop and session
+      placeholder: e.g. Linux Mint 22, Cinnamon, X11
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: phonepad version
+      description: The output of `phonepad --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of phonepad doctor
+      description: It checks the setup. It shows your network names and addresses; replace them if you prefer.
+      render: text
+    validations:
+      required: true

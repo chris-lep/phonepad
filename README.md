@@ -173,8 +173,7 @@ By hand instead of the commands:
 - Plain HTTP on the home network: someone sniffing your Wi-Fi could copy a token. See
   [ADR-0004](docs/decisions/0004-pairing-code-and-device-tokens.md).
 
-Found a security problem? Please open a GitHub issue without details and ask for a private
-contact, or use GitHub's private vulnerability reporting if it is enabled.
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Known limitations
 
@@ -208,9 +207,21 @@ Tests never inject input into your real desktop: the e2e test records input to a
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Versioning follows [SemVer](https://semver.org); changes are listed in
-[CHANGELOG.md](CHANGELOG.md), releases are git tags `vX.Y.Z`. The version lives only in
-`src/phonepad/__init__.py`. Commit messages follow
-[Conventional Commits](https://www.conventionalcommits.org).
+[CHANGELOG.md](CHANGELOG.md). The version lives only in `src/phonepad/__init__.py`. Commit
+messages follow [Conventional Commits](https://www.conventionalcommits.org).
+
+To release: set the version in `src/phonepad/__init__.py`, move the changelog entries from
+*Unreleased* into a new version section with the date, update the links at the bottom of the
+changelog, commit, then tag and push:
+
+```bash
+git tag -a v0.2.0 -m "phonepad 0.2.0"
+git push origin main v0.2.0
+```
+
+The release workflow ([.github/workflows/release.yml](.github/workflows/release.yml)) checks
+that the tag matches the version and runs CI. Then it creates the GitHub release, with that
+version's changelog section as the release notes.
 
 ## License
 

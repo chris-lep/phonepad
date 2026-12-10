@@ -1,6 +1,6 @@
 # State — resume here
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-10_
 
 ## Where things stand
 
@@ -13,13 +13,13 @@ _Last updated: 2026-11-20_
   CI runs all of them) and by a first test on the owner's iPhone on 2026-11-20: setup,
   pairing in Vivaldi and as home-screen app, touchpad. The open questions below are still
   unchecked.
-- Prepared for publication on GitHub: MIT license, README for new users, CI.
+- Public on GitHub with release v0.1.0. CI passes. Pushing a tag `vX.Y.Z` creates the
+  release (`.github/workflows/release.yml`); bug reports use an issue form.
 
 ## Next steps
 
 1. Use it for a while and answer the open questions below; try it on an Android phone.
 2. Tune the defaults (speed, acceleration, scroll speed, tap-and-drag window) from that.
-3. After the first push: check that CI passes on GitHub.
 
 ## Open questions for the owner
 

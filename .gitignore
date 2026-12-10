@@ -12,6 +12,9 @@ dist/
 # Node (dev tooling only)
 node_modules/
 
+# Local, per-developer agent notes
+CLAUDE.local.md
+
 # Editors / OS
 .idea/
 .vscode/

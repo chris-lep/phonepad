@@ -20,3 +20,6 @@ All notable changes to this project are documented here. The format follows
 - uinput virtual mouse with smooth scrolling, XTest keyboard, XTest pointer fallback.
 - `phonepad service install` (autostart at login), `phonepad doctor`, `scripts/setup-system.sh`.
 - Home-screen web app (manifest, icons), dark and light theme.
+
+[Unreleased]: https://github.com/chris-lep/phonepad/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/chris-lep/phonepad/releases/tag/v0.1.0

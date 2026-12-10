@@ -15,7 +15,7 @@ events (uinput pointer, XTest keyboard). Main use: from the sofa, with the lapto
 ## Commands
 
 ```bash
-conda activate phonepad          # Python 3.12 env, package installed editable
+# activate the dev environment first (see README.md#development)
 make check                       # ruff format+lint, mypy, Biome, pytest, node unit + e2e
 make xtest                       # XTest typing against a throwaway X server (Xvfb, or Xephyr window)
 make fmt                         # apply formatting (ruff, Biome)
