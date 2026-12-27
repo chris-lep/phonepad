@@ -21,8 +21,14 @@ _Last updated: 2026-12-27_
 
 ## Next steps
 
-1. Check 0.1.1 with the iPhone at home (so far only tested automatically). Use it for a while and answer the open questions below; try it on an Android phone.
+1. Check 0.1.1 with the iPhone at home (so far only tested automatically). Use it for a while and
+   answer the open questions below; try it on an Android phone.
 2. Tune the defaults (speed, acceleration, scroll speed, tap-and-drag window) from that.
+
+## Planned features
+
+- **Media and volume keys**: play/pause, next, volume up/down/mute (uinput `KEY_*`, layout
+  independent). Small: new keys in `keys.py` plus a panel.
 
 ## Open questions for the owner
 
@@ -46,8 +52,6 @@ Need real phones to answer:
 
 Ordered by rough value for the sofa → TV use:
 
-- **Media and volume keys**: play/pause, next, volume up/down/mute (uinput `KEY_*`, layout
-  independent). Small: new keys in `keys.py` plus a panel.
 - **Shortcut buttons**: configurable buttons (Alt+Tab, Super, F for fullscreen, Ctrl+W,
   browser back/forward) needing a "key with modifiers" message.
 - **Three-finger gestures**: swipe for back/forward or workspaces, three-finger tap for middle
