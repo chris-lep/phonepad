@@ -8,7 +8,7 @@ decision-makers: project owner
 
 ## Context and Problem Statement
 
-The owner wants the server running after login without a terminal. XTest needs `DISPLAY`
+The server should run after login without a terminal. XTest needs `DISPLAY`
 and `XAUTHORITY`, which the systemd user manager only has after the X session has started.
 `graphical-session.target` is not active under Cinnamon.
 

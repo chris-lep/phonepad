@@ -9,7 +9,7 @@ decision-makers: project owner
 ## Context and Problem Statement
 
 The phone needs a touch surface that sends events to the laptop with low latency. KDE Connect
-pulls in about 160 packages (140 MB); Unified Remote is closed source. The owner chose to
+pulls in about 160 packages (140 MB); Unified Remote is closed source. The decision was to
 build it, without an App Store app.
 
 ## Considered Options

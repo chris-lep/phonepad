@@ -12,8 +12,9 @@ dist/
 # Node (dev tooling only)
 node_modules/
 
-# Local, per-developer agent notes
+# Local, per-developer notes
 CLAUDE.local.md
+worklog.local.md
 
 # Editors / OS
 .idea/

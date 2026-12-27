@@ -34,7 +34,7 @@ Requirements and behaviour: [docs/SPEC.md](docs/SPEC.md). Why it is built this w
 ### 1. Install
 
 ```bash
-git clone https://github.com/<you>/phonepad.git
+git clone https://github.com/chris-lep/phonepad.git
 cd phonepad
 python3 -m venv .venv && .venv/bin/pip install .
 ln -s "$PWD/.venv/bin/phonepad" ~/.local/bin/phonepad     # puts `phonepad` on your PATH

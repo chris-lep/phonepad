@@ -8,8 +8,8 @@ decision-makers: project owner
 
 ## Context and Problem Statement
 
-With autostart the server also runs in offices and hotels. The owner chose to accept
-connections only on networks he allows.
+With autostart the server also runs in offices and hotels. It should accept
+connections only on networks the user has allowed.
 
 ## Considered Options
 

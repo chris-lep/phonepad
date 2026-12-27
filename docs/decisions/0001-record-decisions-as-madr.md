@@ -8,11 +8,10 @@ decision-makers: project owner
 
 ## Context and Problem Statement
 
-phonepad is meant to grow (see the ideas in `docs/STATE.md`). Later sessions, human or agent,
-need to know why it is built the way it is without re-deriving it.
+phonepad is meant to grow (see the ideas in `docs/STATE.md`). Anyone
+working on it later needs to know why it is built the way it is.
 
 ## Decision Outcome
 
 Chosen option: one [MADR 4.0.0](https://adr.github.io/madr/) file per decision, indexed in
-`README.md`, the same as in diary-desk. Requirements live in `docs/SPEC.md`, history in
-`docs/worklog.md`.
+`README.md`. Requirements live in `docs/SPEC.md`, changes per release in `CHANGELOG.md`.

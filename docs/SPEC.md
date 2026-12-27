@@ -1,8 +1,7 @@
 # phonepad — requirements and behaviour
 
 What the app must do. This is the source of truth for behaviour: change it in the same commit
-as the code. The reasons behind choices are in [decisions/](decisions/README.md). Requirements
-agreed in an interview on 2026-11-20.
+as the code. The reasons behind choices are in [decisions/](decisions/README.md).
 
 ## Purpose
 

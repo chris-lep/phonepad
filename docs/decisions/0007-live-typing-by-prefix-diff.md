@@ -8,7 +8,7 @@ decision-makers: project owner
 
 ## Context and Problem Statement
 
-The owner wants characters to appear on the laptop while typing. Phone keyboards change text
+Characters should appear on the laptop while typing. Phone keyboards change text
 after it was typed (autocorrect, predictions, dictation, composition on Android), and key
 events from software keyboards are unreliable (Android often reports "Unidentified").
 
