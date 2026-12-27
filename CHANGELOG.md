@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Typing works again after the laptop's keyboard layout is reloaded (for example by `setxkbmap`);
+  characters typed before the reload produced nothing until phonepad was restarted. On exit,
+  phonepad no longer clears a key that a new layout has put on one of its spare keycodes.
+- Pairing again in a second browser tab no longer unpairs the phone.
+- A phone that was still authenticating when its network stopped being trusted is refused; before,
+  it stayed connected.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

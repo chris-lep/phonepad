@@ -215,3 +215,41 @@ test("a bad-message close (4400) is retried", () => {
   assert.equal(FakeSocket.instances.length, 2);
   conn.disconnect();
 });
+
+for (const code of ["revoked", "unauthorized"]) {
+  test(`${code}: a token that another tab replaced is used, not deleted`, () => {
+    const tokens = memoryTokens("old");
+    const timers = fakeTimers();
+    const conn = new Connection("ws://x/ws", tokens, "iPhone", timers);
+    conn.connect();
+    const ws = FakeSocket.instances[0];
+    ws.open();
+    if (code === "revoked") ws.receive({ type: "welcome", v: 1, capabilities: [] });
+    tokens.set("new"); // another tab paired again (shared storage)
+    ws.receive({ type: "error", code, message: "no" });
+    ws.close(4403);
+    assert.equal(tokens.get(), "new");
+    assert.equal(conn.status, "connecting");
+    timers.run(1000);
+    assert.equal(FakeSocket.instances.length, 2);
+    const next = FakeSocket.instances[1];
+    next.open();
+    assert.deepEqual(next.sent, [{ type: "hello", v: 1, token: "new" }]);
+    next.receive({ type: "error", code: "unauthorized", message: "no" }); // rejected as well
+    assert.equal(tokens.get(), null);
+    assert.equal(conn.status, "unpaired");
+  });
+}
+
+test("a revoked token from pairing on the same socket is forgotten", () => {
+  const tokens = memoryTokens("old");
+  const conn = new Connection("ws://x/ws", tokens, "iPhone", fakeTimers());
+  conn.pair("123456");
+  const ws = FakeSocket.instances[0];
+  ws.open();
+  ws.receive({ type: "paired", token: "new", device: { id: "d", name: "iPhone" } });
+  ws.receive({ type: "welcome", v: 1, capabilities: [] });
+  ws.receive({ type: "error", code: "revoked", message: "no" });
+  assert.equal(tokens.get(), null);
+  assert.equal(conn.status, "unpaired");
+});

@@ -81,7 +81,8 @@ storage; if they are lost the defaults apply and the phone must be paired again.
   typed into the pairing screen instead. (Android browsers add home-screen shortcuts for plain
   HTTP pages that share the browser's storage; untested.)
 - A phone that pairs again keeps its old token until the new code is accepted, and its old
-  device entry is then replaced, not duplicated.
+  device entry is then replaced, not duplicated. Other open tabs of the same browser switch to
+  the new token when the server drops them.
 - A successful pairing gives the phone a random device token (256 bit). The server stores only
   its SHA-256 hash with an id, name, pairing time and last-use time.
 - `phonepad devices` lists paired devices; `phonepad revoke <id>` or `--all` removes them. A
@@ -101,7 +102,8 @@ storage; if they are lost the defaults apply and the phone must be paired again.
 - It listens on the LAN only on **trusted networks**: NetworkManager connections added with
   `phonepad trust` (stored by connection UUID). It binds only to the IPv4 addresses of those
   connections' devices, checks every 3 seconds, starts and stops listeners as networks come and
-  go, and disconnects phones on a network that is no longer trusted. Up to two failed checks in
+  go, and disconnects phones on a network that is no longer trusted (a phone still authenticating
+  there is refused, without using up its pairing code). Up to two failed checks in
   a row (NetworkManager restarting, resume) keep the current listeners; after that the server
   closes its LAN listeners until a check succeeds.
 - A Wi-Fi connection profile matches any network with the same name and password. A wired
@@ -123,6 +125,9 @@ storage; if they are lost the defaults apply and the phone must be paired again.
   matter. A keycode pressed less than 100 ms ago is not remapped yet, so applications still
   read the right character from a burst (dictation, paste). The claimed keycodes are recorded in
   `keymap.json`; after a crash, those still mapped by phonepad are reclaimed on the next start.
+  Before typing, the claimed keycodes are compared with the current keymap: if another program
+  changed it (`setxkbmap`, layout settings), the characters are mapped again. Keycodes that no
+  longer hold phonepad's mapping are left alone, also on exit.
   Special keys use the keyboard's own keycodes.
 - A backend that fails is recreated on the next use. If the pointer fell back to XTest, each
   new phone connection tries uinput again (e.g. after `scripts/setup-system.sh`).

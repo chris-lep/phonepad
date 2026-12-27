@@ -29,6 +29,7 @@ export class Connection extends EventTarget {
     this.capabilities = [];
     this.serverVersion = "";
     this.pairCode = null;
+    this.usedToken = null; // the token the current socket authenticated with
     this.attempt = 0;
     this.retryTimer = null;
     this.connectTimer = null;
@@ -99,6 +100,7 @@ export class Connection extends EventTarget {
   #authenticate(ws) {
     this.#clear("connectTimer");
     const token = this.tokens.get();
+    this.usedToken = token;
     const hello = this.pairCode
       ? {
           type: "pair",
@@ -122,6 +124,7 @@ export class Connection extends EventTarget {
     switch (msg.type) {
       case "paired":
         this.tokens.set(msg.token);
+        this.usedToken = msg.token;
         this.pairCode = null;
         break;
       case "welcome":
@@ -167,6 +170,13 @@ export class Connection extends EventTarget {
       if (this.tokens.get()) this.#retrySoon();
       else this.#setStatus("unpaired");
     } else if (msg.code === "unauthorized" || msg.code === "revoked") {
+      const stored = this.tokens.get();
+      if (stored && stored !== this.usedToken) {
+        // Another tab paired again and replaced our token: use the new one, never delete it.
+        this.#setStatus("connecting");
+        this.#retrySoon();
+        return;
+      }
       this.tokens.clear();
       this.#setStatus("unpaired");
     } else {

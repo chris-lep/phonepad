@@ -1,6 +1,6 @@
 # State — resume here
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-27_
 
 ## Where things stand
 
@@ -15,6 +15,9 @@ _Last updated: 2026-12-10_
   unchecked.
 - Public on GitHub with release v0.1.0. CI passes. Pushing a tag `vX.Y.Z` creates the
   release (`.github/workflows/release.yml`); bug reports use an issue form.
+
+- A code review (2026-12-27) found three bugs, now fixed (keymap reload, pairing in a second tab,
+  sockets authenticating on a network that is no longer trusted), and the smaller ones below.
 
 ## Next steps
 
@@ -32,6 +35,21 @@ Need real phones to answer:
 - Is the tap-and-drag window (250 ms) comfortable, or does it start drags by accident?
 - Android (untested): does typing work with Gboard and other keyboards (composition, Enter
   reported as a key), and how does the home-screen shortcut behave over plain HTTP?
+
+## Known small bugs (review 2026-12-27, not fixed yet)
+
+- A phone with a valid token cannot connect when the state directory is not writable, only because
+  the last-use time cannot be saved (`auth.py`).
+- `doctor`, `devices` and `networks` show a traceback for a corrupt state file; `doctor` ignores
+  `--config`; a `--config` file that does not exist silently gives the defaults.
+- Deeply nested JSON or a lone surrogate in the first message logs a traceback instead of a clean
+  rejection.
+- `keymap.json` is written with the umask's mode (0664), not 0600 as in SPEC.
+- Text typed within 50 ms after Return is sent before the Enter.
+- A paired phone that scans an expired code sees no error (it is on the hidden pairing screen).
+- `service install` says "Started now" even if `systemctl` failed.
+- `setup-system.sh --remove` exits with 1 when no firewall rule matches, and its "Run with sudo"
+  hint drops the options.
 
 ## Backlog (from review, not scheduled)
 

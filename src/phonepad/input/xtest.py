@@ -9,6 +9,10 @@ recorded in a state file, so mappings left behind by a crash are reclaimed on th
 
 A keycode that was pressed moments ago is not remapped at once: X clients look up the keysym
 when they process the event, which may be after the remap. `REUSE_GUARD` waits that out.
+
+Other programs may replace the whole keymap (`setxkbmap`, layout settings), so before typing the
+claimed keycodes are compared with the current map. A keycode that no longer holds what phonepad
+put there is given up, and is never cleared on `close()`: it may be a real key by now.
 """
 
 from __future__ import annotations
@@ -57,6 +61,13 @@ def looks_like_ours(keysyms: Sequence[int]) -> bool:
     return len(present) == 1 and bool(keysyms[0])
 
 
+def holds(keysyms: Sequence[int], keysym: int) -> bool:
+    """Whether a keycode still has the mapping phonepad gave it (NO_SYMBOL: none yet)."""
+    if keysym == NO_SYMBOL:
+        return is_unused(keysyms)
+    return looks_like_ours(keysyms) and keysyms[0] == keysym
+
+
 class KeycodeCache:
     """Assigns spare keycodes to keysyms, evicting the least recently used one."""
 
@@ -80,6 +91,12 @@ class KeycodeCache:
         self._assigned[keysym] = keycode
         since = self._clock() - self._last_press.get(keycode, float("-inf"))
         return keycode, True, max(REUSE_GUARD - since, 0.0)
+
+    def replace(self, lost: set[int], free: list[int]) -> None:
+        """Forget the `lost` keycodes and whatever they were assigned to; add `free` ones."""
+        self._free = [k for k in self._free if k not in lost] + free
+        for keysym in [s for s, k in self._assigned.items() if k in lost]:
+            del self._assigned[keysym]
 
     def pressed(self, keycode: int) -> None:
         self._last_press[keycode] = self._clock()
@@ -121,27 +138,33 @@ class XSession:
         self._display = None
 
     def call(self, action: Callable[[Any], T]) -> T:
-        """Run `action(display)`, then drain the events X sent us.
+        """Run `action(display)`, handling the events X sent us before and after it.
 
         A broken connection is not retried here: a multi-key action may have been partly
         delivered, and repeating it would type text twice. The next call reconnects.
         """
-        from Xlib import X
         from Xlib import error as xerror
 
         display = self.get()
         try:
+            self._drain(display)  # keymap changes made by others since the last call
             result = action(display)
-            # Nobody reads this connection's events (MappingNotify after every remap);
-            # without draining they pile up for the lifetime of the server.
-            while display.pending_events():
-                event = display.next_event()
-                if event.type == X.MappingNotify:
-                    display.refresh_keyboard_mapping(event)
+            self._drain(display)
             return result
         except (xerror.ConnectionClosedError, BrokenPipeError, ConnectionError) as exc:
             self.reset()
             raise InputUnavailableError("lost the connection to the X server") from exc
+
+    @staticmethod
+    def _drain(display: Any) -> None:
+        """Nobody else reads this connection's events (MappingNotify after every remap), so
+        without this they would pile up for the lifetime of the server."""
+        from Xlib import X
+
+        while display.pending_events():
+            event = display.next_event()
+            if event.type == X.MappingNotify:
+                display.refresh_keyboard_mapping(event)
 
     def close(self) -> None:
         self.reset()
@@ -156,26 +179,41 @@ class XTestKeyboard:
         self._cache: KeycodeCache | None = None
         self._generation = -1
         self._per_keycode = 0
-        self._spares: list[int] = []
+        self._claimed: dict[int, int] = {}  # spare keycode -> keysym it holds (or NO_SYMBOL)
 
-    def _setup(self, d: Any) -> KeycodeCache:
-        """(Re)build the spare keycode cache for this display connection."""
-        if self._cache is not None and self._generation == self._session.generation:
-            return self._cache
+    def _read_keymap(self, d: Any) -> dict[int, Sequence[int]]:
         first = d.display.info.min_keycode
-        count = d.display.info.max_keycode - first + 1
-        mapping = d.get_keyboard_mapping(first, count)
+        mapping = d.get_keyboard_mapping(first, d.display.info.max_keycode - first + 1)
         self._per_keycode = len(mapping[0]) if mapping else 1
-        spares = [first + i for i, syms in enumerate(mapping) if is_unused(syms) and first + i > 8]
-        for keycode in self._recorded():
-            index = keycode - first
-            in_range = 0 <= index < len(mapping)
-            if keycode not in spares and in_range and looks_like_ours(mapping[index]):
-                spares.append(keycode)  # left behind by an earlier run
-        self._spares = sorted(spares)
-        self._save_record(self._spares)
-        self._cache = KeycodeCache(list(self._spares))
-        self._generation = self._session.generation
+        return {first + i: keysyms for i, keysyms in enumerate(mapping)}
+
+    def _current_cache(self, d: Any) -> KeycodeCache:
+        """The spare keycode cache, brought in line with the keymap X has right now."""
+        keymap = self._read_keymap(d)
+        unused = [k for k, keysyms in keymap.items() if is_unused(keysyms) and k > 8]
+        if self._cache is None or self._generation != self._session.generation:
+            self._claimed = dict.fromkeys(unused, NO_SYMBOL)
+            for keycode in self._recorded():
+                keysyms = keymap.get(keycode, ())
+                if keycode not in self._claimed and looks_like_ours(keysyms):
+                    self._claimed[keycode] = keysyms[0]  # left behind by an earlier run
+            self._save_record(sorted(self._claimed))
+            self._cache = KeycodeCache(sorted(self._claimed))
+            self._generation = self._session.generation
+            return self._cache
+
+        lost = {k for k, keysym in self._claimed.items() if not holds(keymap[k], keysym)}
+        if lost:
+            log.info("the keymap was changed by another program, updating the spare keycodes")
+            for keycode in lost:
+                del self._claimed[keycode]
+            free = [k for k in unused if k not in self._claimed]
+            self._claimed.update(dict.fromkeys(free, NO_SYMBOL))
+            self._save_record(sorted(self._claimed))
+            self._cache.replace(lost, free)
+            if not self._claimed:
+                self._cache = None  # look again on the next use
+                raise InputUnavailableError("no spare keycodes in the X keyboard map")
         return self._cache
 
     def _recorded(self) -> list[int]:
@@ -205,14 +243,14 @@ class XTestKeyboard:
         xtest.fake_input(d, X.KeyPress, keycode)
         xtest.fake_input(d, X.KeyRelease, keycode)
 
-    def _tap_keysym(self, d: Any, keysym: int) -> None:
-        cache = self._setup(d)
+    def _tap_keysym(self, d: Any, cache: KeycodeCache, keysym: int) -> None:
         keycode, needs_mapping, wait = cache.get(keysym)
         if needs_mapping:
             if wait:
                 d.sync()
                 time.sleep(wait)
             d.change_keyboard_mapping(keycode, [[keysym] * self._per_keycode])
+            self._claimed[keycode] = keysym
             d.sync()  # the mapping must reach the server before the key event
         self._tap(d, keycode)
         cache.pressed(keycode)
@@ -226,7 +264,7 @@ class XTestKeyboard:
             if index == 0:
                 self._tap(d, int(keycode))
                 return
-        self._tap_keysym(d, keysym)
+        self._tap_keysym(d, self._current_cache(d), keysym)
 
     def key(self, key: str) -> None:
         def press(d: Any) -> None:
@@ -237,26 +275,29 @@ class XTestKeyboard:
 
     def type_text(self, text: str) -> None:
         def type_all(d: Any) -> None:
+            cache = self._current_cache(d)
             for ch in text:
                 if ch == "\n":
                     self._press_special(d, "enter")
                 elif ch == "\t":
                     self._press_special(d, "tab")
                 elif (keysym := char_to_keysym(ch)) is not None:
-                    self._tap_keysym(d, keysym)
+                    self._tap_keysym(d, cache, keysym)
             d.sync()
 
         self._session.call(type_all)
 
     def close(self) -> None:
-        """Clear the spare keycodes, including reclaimed leftovers (best effort)."""
+        """Clear what phonepad mapped, including reclaimed leftovers (best effort)."""
         if self._cache is None:
             return
         self._cache = None
         try:
             d = self._session.get()
-            for keycode in self._spares:
-                d.change_keyboard_mapping(keycode, [[NO_SYMBOL] * self._per_keycode])
+            keymap = self._read_keymap(d)
+            for keycode, keysym in self._claimed.items():
+                if keysym != NO_SYMBOL and holds(keymap[keycode], keysym):
+                    d.change_keyboard_mapping(keycode, [[NO_SYMBOL] * self._per_keycode])
             d.sync()
             if self._record is not None:
                 self._record.unlink(missing_ok=True)

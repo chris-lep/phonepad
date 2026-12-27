@@ -106,6 +106,7 @@ class PhonepadServer:
         self._pending_auth = 0
         self._network_failures = 0
         self._lan: set[str] = set()
+        self._stopped: set[str] = set()  # addresses no longer served (network not trusted)
         self.static_dir = static_dir
         self.sessions: set[Session] = set()
         self.sites: dict[str, web.TCPSite] = {}
@@ -217,12 +218,16 @@ class PhonepadServer:
 
         self._pending_auth += 1
         try:
-            device = await self._authenticate(ws, peer)
+            device = await self._authenticate(ws, peer, local_ip)
         finally:
             self._pending_auth -= 1
         if device is None:
             return ws
+        if local_ip in self._stopped:  # stopped while the credentials were checked
+            await self._close_untrusted(ws)
+            return ws
 
+        # No await between the check above and this line, so _stop_site sees every session.
         session = Session(ws, device, peer, local_ip)
         self.sessions.add(session)
         log.info("%s connected from %s", device.name, peer)
@@ -251,7 +256,9 @@ class PhonepadServer:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def _authenticate(self, ws: web.WebSocketResponse, peer: str) -> Device | None:
+    async def _authenticate(
+        self, ws: web.WebSocketResponse, peer: str, local_ip: str
+    ) -> Device | None:
         try:
             first = await asyncio.wait_for(ws.receive(), AUTH_TIMEOUT)
         except TimeoutError:
@@ -259,6 +266,9 @@ class PhonepadServer:
             return None
         if first.type != WSMsgType.TEXT:
             await ws.close(code=CLOSE_UNAUTHENTICATED, message=b"authentication required")
+            return None
+        if local_ip in self._stopped:  # before a pairing code could be used up
+            await self._close_untrusted(ws)
             return None
         try:
             msg = parse(first.data)
@@ -312,6 +322,9 @@ class PhonepadServer:
         with contextlib.suppress(ConnectionError):
             await ws.send_str(encode("error", code=code, message=message))
         await ws.close(code=close, message=code.encode())
+
+    async def _close_untrusted(self, ws: web.WebSocketResponse) -> None:
+        await ws.close(code=CLOSE_FORBIDDEN, message=b"network no longer trusted")
 
     async def _serve(self, session: Session) -> None:
         async for raw in session.ws:
@@ -462,14 +475,16 @@ class PhonepadServer:
         new = [tuple(a) for a in self._runner.addresses if tuple(a) not in before]
         port = new[0][1] if new else self.port
         self.sites[host] = site
+        self._stopped.discard(host)
         self.urls[host] = f"http://{host}:{port}/"
         log.info("listening on %s", self.urls[host])
 
     async def _stop_site(self, host: str) -> None:
         site = self.sites.pop(host)
         self.urls.pop(host, None)
+        self._stopped.add(host)  # also refuses sockets that are still authenticating
         for session in [s for s in self.sessions if s.local_ip == host]:
-            await session.ws.close(code=CLOSE_FORBIDDEN, message=b"network no longer trusted")
+            await self._close_untrusted(session.ws)
         await site.stop()
         log.info("stopped listening on %s", host)
 

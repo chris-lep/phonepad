@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import time
 from typing import Any
 
@@ -146,3 +147,53 @@ def test_leftovers_from_a_crash_are_reclaimed_and_cleared(window: Any, tmp_path:
     session.close()
     assert window.get_keyboard_mapping(first, count) == before
     assert not record.exists()
+
+
+def test_typing_survives_a_keymap_reload(window: Any) -> None:
+    """Regression: after setxkbmap, characters typed before it produced nothing."""
+    session = XSession(DISPLAY)
+    keyboard = XTestKeyboard(session)
+    keyboard.type_text("hi")
+    assert typed_keysyms(window, 2) == [ord("h"), ord("i")]
+    first = window.display.info.min_keycode
+    count = window.display.info.max_keycode - first + 1
+    try:
+        for layout in ("at", "us"):
+            subprocess.run(["setxkbmap", "-display", DISPLAY, layout], check=True)
+            reloaded = window.get_keyboard_mapping(first, count)
+            keyboard.type_text("hix")
+            assert typed_keysyms(window, 3) == [ord("h"), ord("i"), ord("x")], layout
+    finally:
+        keyboard.close()
+        session.close()
+    assert window.get_keyboard_mapping(first, count) == reloaded
+
+
+def test_close_keeps_keys_that_a_new_keymap_added(window: Any) -> None:
+    """Regression: close() cleared every claimed keycode, even one that became a real key."""
+    first = window.display.info.min_keycode
+    count = window.display.info.max_keycode - first + 1
+    before = window.get_keyboard_mapping(first, count)
+    unused = [first + i for i, syms in enumerate(before) if not any(syms) and first + i > 8]
+    keycode = unused[0]  # the first one phonepad takes
+
+    def current() -> int:
+        return int(window.get_keyboard_mapping(keycode, 1)[0][0])
+
+    session = XSession(DISPLAY)
+    keyboard = XTestKeyboard(session)
+    keyboard.type_text("h")
+    assert typed_keysyms(window, 1) == [ord("h")]
+    assert current() == ord("h")
+    try:
+        window.change_keyboard_mapping(keycode, [[ord("q")] * len(before[0])])
+        window.sync()
+        keyboard.type_text("h")  # moves to another keycode
+        assert typed_keysyms(window, 1) == [ord("h")]
+        keyboard.close()
+        assert current() == ord("q")
+    finally:
+        session.close()
+        window.change_keyboard_mapping(keycode, [[0] * len(before[0])])
+        window.sync()
+    assert window.get_keyboard_mapping(first, count) == before

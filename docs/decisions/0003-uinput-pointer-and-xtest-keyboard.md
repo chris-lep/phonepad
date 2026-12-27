@@ -45,5 +45,8 @@ matter. Both sit behind the `PointerBackend` / `KeyboardBackend` protocols in
 - Claimed keycodes are recorded in `keymap.json`, so leftovers from a crash are reclaimed.
   Guessing leftovers from the keymap's shape was rejected: real keys such as BackSpace and the
   F-keys have the same repeated keysym in their first columns.
+- The keymap is read again before each typed message (2026-12-27), because `setxkbmap` clears the
+  spare mappings. Relying on MappingNotify alone was not chosen: phonepad's own remaps cause the
+  same event.
 - Not done yet: typing characters that the active layout already has through their own
   keycodes (needs the active XKB group); that would avoid most remaps.

@@ -90,3 +90,21 @@ verified, review outcomes, anything left open. Decisions get an ADR; this log li
   - Wiki and Projects switched off on GitHub
 - `AGENTS.md` no longer names a local conda environment; per-developer notes go in an
   untracked `CLAUDE.local.md`.
+
+## 2026-12-27 — code review and three fixes
+
+- The owner asked for a check of the whole code. No way to send input without pairing was found.
+  Three bugs were reproduced and fixed, each with a regression test that fails on the old code:
+  - After `setxkbmap`, characters typed before it produced nothing, because the keycode cache
+    never looked at the keymap again; and `close()` cleared keycodes that a new layout had taken
+    into use. The keymap is now read before each typed message (0.25 ms in Xephyr; ADR-0003).
+  - Pairing again in a second tab: the server told the first tab it was revoked, and that tab
+    deleted the new token from the shared storage. A tab now deletes only the token it used.
+  - A socket still authenticating when its network stopped being trusted became a session that
+    nothing closed. It is now refused, before a pairing code is used up.
+- The smaller findings are not fixed yet; they are listed in `docs/STATE.md`.
+- Verified: `make check` (pytest 83, node 41, e2e 11) and the 6 X server tests.
+- `make xtest` with Xephyr failed in 3 of 7 runs on the desktop (once with a letter the test
+  never types). Inside a second Xephyr, away from desktop input, old and new code passed 16 of 16
+  runs each. Likely cause: the Xephyr window takes the focus and receives real key presses. Xvfb
+  has no window and avoids this.

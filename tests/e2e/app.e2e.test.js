@@ -244,6 +244,38 @@ test("the token survives a reload", { skip }, async () => {
   await until(async () => (await statusText()) === "Connected", "reconnected");
 });
 
+test("pairing again in a second tab keeps both tabs paired", { skip }, async () => {
+  const storedToken = () => page.evaluate(() => localStorage.getItem("phonepad.token"));
+  const oldToken = await storedToken();
+  // Count the first tab's status changes: it must reconnect with the new token by itself.
+  await page.evaluate(() => {
+    window.seenStatuses = [];
+    new MutationObserver(() => {
+      window.seenStatuses.push(document.getElementById("status").dataset.status);
+    }).observe(document.getElementById("status"), { attributeFilter: ["data-status"] });
+  });
+  const second = await browser.newPage();
+  await second.goto(`${url}#code=${newPairingCode()}`);
+  const connected = (p) =>
+    p.$eval("#status-text", (el) => el.textContent === "Connected").catch(() => false);
+  await until(() => connected(second), "second tab connected");
+  const newToken = await storedToken();
+  assert.notEqual(newToken, oldToken);
+
+  // The server drops the first tab, whose device entry was replaced.
+  await until(
+    () => page.evaluate(() => window.seenStatuses.includes("connecting")),
+    "first tab dropped",
+    8000,
+  );
+  await until(() => connected(page), "first tab reconnected");
+  assert.equal(await storedToken(), newToken);
+  await second.reload();
+  await until(() => connected(second), "second tab connected after a reload");
+  await second.close();
+  await page.bringToFront();
+});
+
 test("revoking a device sends it back to pairing", { skip }, async () => {
   cli("revoke", "--all");
   await page.waitForSelector("#pairing:not([hidden])", { timeout: 8000 });

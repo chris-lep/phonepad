@@ -12,6 +12,7 @@ from phonepad.input.xtest import (
     REUSE_GUARD,
     KeycodeCache,
     char_to_keysym,
+    holds,
     is_unused,
     looks_like_ours,
 )
@@ -58,6 +59,27 @@ def test_keycode_cache_waits_before_remapping_a_just_pressed_keycode() -> None:
     assert needs_mapping and wait == pytest.approx(REUSE_GUARD - 0.03)
     now[0] += 1
     assert cache.get(3)[2] == 0.0
+
+
+def test_keycode_cache_replaces_lost_keycodes() -> None:
+    now = [100.0]
+    cache = KeycodeCache([200, 201, 202], clock=lambda: now[0])
+    keycode, _, _ = cache.get(1)
+    cache.pressed(keycode)
+    cache.get(2)
+    cache.replace(lost={200, 202}, free=[200, 203])  # 202 is a real key now, 203 became free
+    assert cache.get(2) == (201, False, 0.0)  # untouched
+    assert cache.get(1) == (200, True, REUSE_GUARD)  # mapped again, after the reuse guard
+    assert cache.get(3)[:2] == (203, True)
+    assert cache.used() == [200, 201, 203]
+
+
+def test_holds_compares_with_the_expected_keysym() -> None:
+    assert holds([0x61, 0x61, 0, 0], 0x61)
+    assert not holds([0x62, 0x62, 0, 0], 0x61)  # someone else's key
+    assert not holds([0, 0, 0, 0], 0x61)  # cleared
+    assert holds([0, 0], 0)
+    assert not holds([0x61, 0x61], 0)
 
 
 def test_only_phonepad_style_mappings_look_like_ours() -> None:

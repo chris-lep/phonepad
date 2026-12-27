@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
-from aiohttp import WSMsgType, web
+from aiohttp import ClientSession, WSMsgType, web
 from aiohttp.test_utils import TestClient
 
-from phonepad.auth import Registry
+from phonepad.auth import Device, Registry
 from phonepad.input import InputService
 from phonepad.input.recording import Recorder, RecordingKeyboard, RecordingPointer
 from phonepad.network import Connection, TrustStore
@@ -295,6 +296,68 @@ async def test_listens_on_trusted_networks_only(tmp_path: Path, recorder: Record
         source.active = []  # left the network
         await srv._reconcile()
         assert set(srv.sites) == {"127.0.0.1"}
+    finally:
+        await srv.stop()
+
+
+async def test_socket_waiting_to_authenticate_is_refused_once_untrusted(
+    tmp_path: Path, recorder: Recorder
+) -> None:
+    """Regression: it became a session that no later network check would ever close."""
+    source = FakeSource()
+    home = Connection("uuid-home", "Home", "802-11-wireless", "wlan0")
+    source.active = [home]
+    source.addresses = {"wlan0": ["127.0.0.2"]}
+    inputs = InputService(lambda: RecordingPointer(recorder), lambda: RecordingKeyboard(recorder))
+    srv = PhonepadServer(
+        port=0,
+        registry=Registry(tmp_path),
+        trust=TrustStore(tmp_path),
+        network=source,
+        inputs=inputs,
+    )
+    srv.trust.add(home)
+    token = paired_token(srv)
+    code = srv.registry.start_pairing().code
+    hello = {"type": "hello", "v": 1, "token": token}
+    pair = {"type": "pair", "v": 1, "code": code, "name": "n"}
+    await srv.start()
+    try:
+        async with ClientSession() as http:
+            url = srv.urls["127.0.0.2"] + "ws"
+            waiting = [await http.ws_connect(url) for _ in range(2)]
+            slow = await http.ws_connect(url)
+            await until(lambda: srv._pending_auth == 3)
+
+            # The third one is untrusted while its credentials are being checked.
+            checking, untrusted = threading.Event(), threading.Event()
+            authenticate = srv.registry.authenticate
+
+            def slow_authenticate(value: str) -> Device | None:
+                checking.set()
+                untrusted.wait(5)
+                return authenticate(value)
+
+            srv.registry.authenticate = slow_authenticate  # type: ignore[method-assign]
+            await slow.send_json(hello)
+            await until(checking.is_set)
+            source.active = []  # left the network
+            await srv._reconcile()
+            untrusted.set()
+            assert (await slow.receive(5)).data == 4403
+
+            for ws, first in zip(waiting, (hello, pair), strict=True):
+                await ws.send_json(first)
+                assert (await ws.receive(5)).data == 4403
+            assert not srv.sessions
+            assert srv.registry.pairing_pending()  # the code was not used up
+
+            source.active = [home]  # back home: served again
+            await srv._reconcile()
+            ws = await http.ws_connect(srv.urls["127.0.0.2"] + "ws")
+            await ws.send_json(hello)
+            assert (await ws.receive_json(timeout=5))["type"] == "welcome"
+            await ws.close()
     finally:
         await srv.stop()
 
