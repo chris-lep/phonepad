@@ -13,9 +13,7 @@ _Last updated: 2026-12-27_
   CI runs all of them) and by a first test on the owner's iPhone on 2026-11-20: setup,
   pairing in Vivaldi and as home-screen app, touchpad. The open questions below are still
   unchecked.
-- Version 0.1.1 is prepared on the branch `fix/review-findings`; to release it, merge the branch into
-  `main`, then tag and push (README, "Development").
-- Public on GitHub with release v0.1.0. CI passes. Pushing a tag `vX.Y.Z` creates the
+- Public on GitHub, latest release v0.1.1. CI passes. Pushing a tag `vX.Y.Z` creates the
   release (`.github/workflows/release.yml`); bug reports use an issue form.
 
 - A code review (2026-12-27) found 3 bugs and 11 smaller problems; all are fixed in 0.1.1 (see the
@@ -23,7 +21,7 @@ _Last updated: 2026-12-27_
 
 ## Next steps
 
-1. Use it for a while and answer the open questions below; try it on an Android phone.
+1. Check 0.1.1 with the iPhone at home (so far only tested automatically). Use it for a while and answer the open questions below; try it on an Android phone.
 2. Tune the defaults (speed, acceleration, scroll speed, tap-and-drag window) from that.
 
 ## Open questions for the owner
