@@ -6,7 +6,7 @@ events (uinput pointer, XTest keyboard). Main use: from the sofa, with the lapto
 
 ## Start here
 
-1. [docs/STATE.md](docs/STATE.md): current state, next steps, open questions, ideas. Read it first.
+1. [docs/STATE.md](docs/STATE.md): status, planned features, open questions, ideas. Read it first.
 2. [docs/SPEC.md](docs/SPEC.md): requirements, behaviour and the protocol.
 3. [docs/decisions/](docs/decisions/README.md): decision records (why it is built this way).
 4. [docs/worklog.md](docs/worklog.md): dated history of sessions (read on demand).
@@ -78,9 +78,11 @@ First-time setup: see [README.md](README.md#development).
 | Decision with real alternatives, or a reversal | new `docs/decisions/NNNN-*.md` | Copy `adr-template.md`; add it to the index.             |
 | User-visible change                            | `CHANGELOG.md` → `Unreleased`  | Keep a Changelog format.                                 |
 | Every working session                          | append `docs/worklog.md`       | Date, what, why, how verified, review outcomes.          |
-| End of session / handoff                       | `docs/STATE.md`                | Resume-here, open questions, backlog. Then commit.       |
+| End of session / handoff                       | `docs/STATE.md`                | Status, plans, open questions. Then commit.              |
 | A mistake worth not repeating                  | Gotchas above                  | At most 3 lines each.                                    |
 
+- This repo is public. Write every doc for a stranger who downloads the project: no personal to-dos,
+  devices or session notes. Those go in the untracked `CLAUDE.local.md`.
 - One fact lives in one place; link to it instead of copying it.
 - The project owner decides scope and behaviour. Record those decisions as ADRs
   (`decision-makers`), and list open questions in STATE.md rather than deciding them silently.

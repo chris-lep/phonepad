@@ -183,8 +183,7 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 - On iPhones, the browser (not the home-screen app) may delete the page's data after a while
   without use (Safari: 7 days); the phone then has to pair again.
 - Android has not been tested yet.
-- Open questions that need more testing on a real phone are listed in
-  [docs/STATE.md](docs/STATE.md).
+- Open questions and planned features: [docs/STATE.md](docs/STATE.md).
 
 ## Development
 
