@@ -70,7 +70,8 @@ def _systemctl(*args: str) -> int:
     return subprocess.run(["systemctl", "--user", *args], check=False).returncode
 
 
-def install(python: str | None = None, start: bool = True) -> list[Path]:
+def install(python: str | None = None) -> tuple[list[Path], bool]:
+    """Write the unit and autostart files and start the server: (files, whether it started)."""
     written = []
     for path, text in (
         (unit_path(), unit_text(python or sys.executable)),
@@ -79,10 +80,8 @@ def install(python: str | None = None, start: bool = True) -> list[Path]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         written.append(path)
-    _systemctl("daemon-reload")
-    if start:
-        _systemctl("restart", UNIT_NAME)
-    return written
+    started = _systemctl("daemon-reload") == 0 and _systemctl("restart", UNIT_NAME) == 0
+    return written, started
 
 
 def uninstall() -> list[Path]:

@@ -37,6 +37,7 @@ def test_valid_messages() -> None:
     [
         "not json",
         "[]",
+        "[" * 16_000,  # nested too deeply for the JSON parser
         msg(type="nope"),
         msg(dx=1),
         msg(type="hello", token="t"),  # no version

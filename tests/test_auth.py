@@ -130,3 +130,26 @@ def test_clean_name() -> None:
     assert clean_name("  iPhone\x00\n ") == "iPhone"
     assert clean_name("") == "Phone"
     assert len(clean_name("x" * 500)) == 60
+
+
+def test_a_token_works_even_if_the_last_use_cannot_be_saved(
+    tmp_path: Path, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reg = Registry(tmp_path, clock)
+    device, token = reg.complete_pairing(reg.start_pairing().code, "a") or (None, "")
+    assert device is not None
+    clock.now += 3600
+
+    def disk_full(*args: object, **kwargs: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("phonepad.jsonstore.tempfile.mkstemp", disk_full)
+    found = reg.authenticate(token)
+    assert found is not None and found.id == device.id
+
+
+def test_a_lone_surrogate_is_just_a_wrong_secret(tmp_path: Path, clock: Clock) -> None:
+    reg = Registry(tmp_path, clock)
+    reg.start_pairing()
+    assert reg.authenticate("\ud800") is None
+    assert reg.complete_pairing("\ud800", "a") is None

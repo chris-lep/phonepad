@@ -14,6 +14,18 @@ All notable changes to this project are documented here. The format follows
 - Pairing again in a second browser tab no longer unpairs the phone.
 - A phone that was still authenticating when its network stopped being trusted is refused; before,
   it stayed connected.
+- A key pressed right after Return can no longer arrive before the Enter.
+- A paired phone that scans a wrong or expired code now shows the error message.
+- A paired phone can connect even if the laptop cannot save the time of last use (disk full).
+- `phonepad doctor` reports unreadable state files instead of crashing, and uses `--config`; other
+  commands print a short error message.
+- `phonepad --config FILE` stops with an error if the file does not exist; before, it silently used
+  the defaults.
+- `phonepad service install` reports when the service could not be started.
+- `keymap.json` is readable by the user only, like the other state files.
+- Malformed first messages are refused without a traceback in the log.
+- `scripts/setup-system.sh --remove` no longer fails if there is no firewall rule, and the hint to
+  use sudo repeats the options.
 
 ## [0.1.0] - 2026-11-20
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import secrets
 import time
 from collections.abc import Callable
@@ -18,6 +19,8 @@ from typing import Any
 
 from phonepad.jsonstore import JsonFile
 
+log = logging.getLogger(__name__)
+
 PAIRING_TTL = 300.0
 PAIRING_TRIES = 5
 CODE_DIGITS = 6
@@ -26,7 +29,8 @@ MAX_NAME = 60
 
 
 def _hash(secret: str) -> str:
-    return hashlib.sha256(secret.encode()).hexdigest()
+    # surrogatepass: JSON may carry lone surrogates; they are just part of a wrong secret.
+    return hashlib.sha256(secret.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _iso(ts: float) -> str:
@@ -104,7 +108,10 @@ class Registry:
             return None
         now = self._clock()
         if now - _parse_iso(match.last_used) >= LAST_USED_RESOLUTION:
-            self._set_last_used(match.id, _iso(now))
+            try:
+                self._set_last_used(match.id, _iso(now))
+            except OSError as exc:  # disk full or read-only: no reason to refuse the phone
+                log.warning("cannot record the last use of %s: %s", match.name, exc)
         return match
 
     def _set_last_used(self, device_id: str, when: str) -> None:

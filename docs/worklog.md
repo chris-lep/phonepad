@@ -102,8 +102,13 @@ verified, review outcomes, anything left open. Decisions get an ADR; this log li
     deleted the new token from the shared storage. A tab now deletes only the token it used.
   - A socket still authenticating when its network stopped being trusted became a session that
     nothing closed. It is now refused, before a pairing code is used up.
-- The smaller findings are not fixed yet; they are listed in `docs/STATE.md`.
-- Verified: `make check` (pytest 83, node 41, e2e 11) and the 6 X server tests.
+- Then the 11 smaller findings were fixed in a second commit (see the changelog for 0.1.1). A
+  waiting Enter is now sent by the next key press, special key or click instead of only by the
+  50 ms timer; an autocorrection has no key press, so it still goes first.
+- Verified: `make check` (pytest 92, node 41, e2e 13) and the 6 X server tests; the new tests fail
+  on the code before each commit. The `--remove` change was checked with a stub `ufw`, not as root.
+- The owner's laptop had the keymap problem: all keycodes the running server had claimed were
+  empty again.
 - `make xtest` with Xephyr failed in 3 of 7 runs on the desktop (once with a letter the test
   never types). Inside a second Xephyr, away from desktop input, old and new code passed 16 of 16
   runs each. Likely cause: the Xephyr window takes the focus and receives real key presses. Xvfb

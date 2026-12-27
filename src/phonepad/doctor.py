@@ -9,11 +9,13 @@ import shutil
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from phonepad import config as config_mod
 from phonepad import service
 from phonepad.auth import Registry
+from phonepad.jsonstore import StateFileError
 from phonepad.network import NetworkError, NmcliSource, TrustStore
 from phonepad.paths import state_dir
 
@@ -51,11 +53,16 @@ def _x_check() -> Check:
     return Check(True, f"X display {os.environ['DISPLAY']} with XTest (keyboard)")
 
 
-def run_checks() -> list[Check]:
+def _unreadable(exc: StateFileError, again: str) -> Check:
+    return Check(False, "state file", f"{exc}; restore it, or delete it and run `{again}` again")
+
+
+def run_checks(config_path: Path | None = None) -> list[Check]:
     checks: list[Check] = []
     try:
-        cfg = config_mod.load()
-        checks.append(Check(True, f"settings ({config_mod.default_path()}), port {cfg.port}"))
+        cfg = config_mod.load(config_path)
+        used = config_path or config_mod.default_path()
+        checks.append(Check(True, f"settings ({used}), port {cfg.port}"))
     except config_mod.ConfigError as exc:
         checks.append(Check(False, "settings file", str(exc)))
         cfg = config_mod.Config()
@@ -78,14 +85,20 @@ def run_checks() -> list[Check]:
     else:
         checks.append(Check(None, "xinput missing", "pointer may be accelerated twice"))
 
-    trust = TrustStore(state_dir())
-    trusted = trust.trusted()
+    trusted: dict[str, str] | None
+    try:
+        trusted = TrustStore(state_dir()).trusted()
+    except StateFileError as exc:
+        checks.append(_unreadable(exc, "phonepad trust"))
+        trusted = None
     try:
         active = asyncio.run(NmcliSource().active_connections())
     except NetworkError as exc:
         checks.append(Check(False, "NetworkManager", str(exc)))
         active = []
-    if not trusted:
+    if trusted is None:
+        pass  # reported above
+    elif not trusted:
         checks.append(
             Check(
                 False, "no trusted network", "connect to your home Wi-Fi and run `phonepad trust`"
@@ -128,11 +141,15 @@ def run_checks() -> list[Check]:
     else:
         checks.append(Check(None, "autostart not installed", "`phonepad service install`"))
 
-    devices = Registry(state_dir()).devices()
-    if devices:
-        checks.append(Check(True, f"{len(devices)} paired device(s)"))
+    try:
+        devices = Registry(state_dir()).devices()
+    except StateFileError as exc:
+        checks.append(_unreadable(exc, "phonepad pair"))
     else:
-        checks.append(Check(None, "no paired devices", "`phonepad pair`"))
+        if devices:
+            checks.append(Check(True, f"{len(devices)} paired device(s)"))
+        else:
+            checks.append(Check(None, "no paired devices", "`phonepad pair`"))
 
     checks.append(
         Check(

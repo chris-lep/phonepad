@@ -15,6 +15,7 @@ from phonepad import __version__, service
 from phonepad import config as config_mod
 from phonepad.auth import Registry
 from phonepad.doctor import fetch_status, print_checks, run_checks
+from phonepad.jsonstore import StateFileError
 from phonepad.network import (
     TRUSTABLE_TYPES,
     Connection,
@@ -210,8 +211,16 @@ def cmd_untrust(args: argparse.Namespace) -> int:
 
 def cmd_service(args: argparse.Namespace) -> int:
     if args.action == "install":
-        for path in service.install():
+        written, started = service.install()
+        for path in written:
             print(f"wrote {path}")
+        if not started:
+            print(
+                "phonepad: systemctl could not start the service (see its message above);\n"
+                "logs: journalctl --user -u phonepad",
+                file=sys.stderr,
+            )
+            return 1
         print("Started now and at every login. Logs: journalctl --user -u phonepad -f")
         return 0
     if args.action == "uninstall":
@@ -222,7 +231,7 @@ def cmd_service(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    return print_checks(run_checks())
+    return print_checks(run_checks(args.config))
 
 
 # --- parser -----------------------------------------------------------------------------------
@@ -288,4 +297,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except StateFileError as exc:
+        print(f"phonepad: {exc}", file=sys.stderr)
+        return 1

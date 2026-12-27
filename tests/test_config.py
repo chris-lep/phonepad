@@ -7,8 +7,20 @@ import pytest
 from phonepad.config import Config, ConfigError, load
 
 
-def test_missing_file_gives_defaults(tmp_path: Path) -> None:
-    assert load(tmp_path / "nope.toml") == Config()
+def test_missing_default_file_gives_defaults() -> None:
+    assert load() == Config()
+
+
+def test_a_file_that_was_asked_for_must_exist(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="no such file"):
+        load(tmp_path / "nope.toml")
+
+
+def test_not_utf8(tmp_path: Path) -> None:
+    path = tmp_path / "c.toml"
+    path.write_bytes(b'advertise_host = "\xff"')
+    with pytest.raises(ConfigError):
+        load(path)
 
 
 def test_values(tmp_path: Path) -> None:

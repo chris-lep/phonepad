@@ -55,7 +55,8 @@ ideally added to the home screen so it runs full screen.
 - The field keeps an invisible marker (U+200B) in front of the text. Deleting it means
   Backspace on an empty field: the app sends Backspace and restores the marker.
 - Return sends Enter (50 ms later, so a pending autocorrection arrives first, as seen on iOS) and clears
-  the field. Any click, button or special key also clears it, as the laptop's text cursor may
+  the field. The next key press, special key or click ends that wait, so nothing overtakes the
+  Enter. Any click, button or special key also clears it, as the laptop's text cursor may
   have moved; so does every change of the connection status.
 - While not connected, typed text is not sent: the field is cleared and a message says so, so
   later backspaces can never delete text on the laptop that the phone never typed.
@@ -81,10 +82,12 @@ storage; if they are lost the defaults apply and the phone must be paired again.
   typed into the pairing screen instead. (Android browsers add home-screen shortcuts for plain
   HTTP pages that share the browser's storage; untested.)
 - A phone that pairs again keeps its old token until the new code is accepted, and its old
-  device entry is then replaced, not duplicated. Other open tabs of the same browser switch to
+  device entry is then replaced, not duplicated. If the code is wrong, a message says so and the
+  phone stays paired. Other open tabs of the same browser switch to
   the new token when the server drops them.
 - A successful pairing gives the phone a random device token (256 bit). The server stores only
-  its SHA-256 hash with an id, name, pairing time and last-use time.
+  its SHA-256 hash with an id, name, pairing time and last-use time. If the last-use time cannot
+  be saved (disk full), the phone still connects.
 - `phonepad devices` lists paired devices; `phonepad revoke <id>` or `--all` removes them. A
   revoked phone is disconnected within seconds and sent back to the pairing screen.
 - Every WebSocket must authenticate (token or pairing code) in its first message within
@@ -146,8 +149,10 @@ storage; if they are lost the defaults apply and the phone must be paired again.
   listeners), `--record-input FILE` (write input events as JSON lines instead of injecting
   them).
 - `phonepad doctor` checks uinput access, X and XTest, `xinput`, NetworkManager, trusted
-  networks, the running server and paired devices, and says how to fix each problem.
-- Settings file (optional, TOML): `~/.config/phonepad/config.toml` with `port` (default 8790),
+  networks, the running server and paired devices, and says how to fix each problem. An
+  unreadable state file is reported as one; other commands stop with an error message.
+- Settings file (optional, TOML): `~/.config/phonepad/config.toml`, or the file given with
+  `phonepad --config FILE …`, which must exist. It has `port` (default 8790),
   `pointer_backend` (`auto`, `uinput`, `xtest`) and `advertise_host` (host for the pairing
   URL). State: `~/.local/state/phonepad/` (`devices.json`, `networks.json`, `pairing.json`,
   `keymap.json`, mode 0600).

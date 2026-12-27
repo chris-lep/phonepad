@@ -56,6 +56,7 @@ function apply(actions) {
       const u = scrollUnits(action.dx, action.dy, settings);
       batcher.addScroll(u.dx, u.dy);
     } else if (action.type === "button") {
+      finishEnter();
       sendNow({ type: "button", button: action.button, action: action.action });
       resetTyping(); // a click may move the laptop's text cursor
     }
@@ -106,6 +107,7 @@ for (const el of document.querySelectorAll("[data-button]")) {
     el.setPointerCapture(e.pointerId);
     held = true;
     el.classList.add("active");
+    finishEnter();
     sendNow({ type: "button", button, action: "down" });
     resetTyping();
   });
@@ -162,16 +164,24 @@ field.addEventListener("input", () => {
   if (edit && !chunkEdit(edit).every((message) => sendNow(message))) resetTyping();
 });
 
-// A mobile keyboard (seen on iOS) may apply a pending autocorrection after the Return keydown; give its input event a
-// moment to arrive before Enter goes out and the field is cleared.
+// A mobile keyboard (seen on iOS) may apply a pending autocorrection after the Return keydown;
+// give its input event a moment to arrive before Enter goes out and the field is cleared.
+// The next key, special key or click ends the wait, so nothing overtakes the Enter.
 const ENTER_DELAY_MS = 50;
+let enterTimer = null;
+
+/** Send the Enter that is still waiting, if any. */
+function finishEnter() {
+  if (enterTimer === null) return;
+  clearTimeout(enterTimer);
+  enterTimer = null;
+  sendNow({ type: "key", key: "enter" });
+  resetTyping();
+}
+
 field.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.isComposing) {
-    setTimeout(() => {
-      sendNow({ type: "key", key: "enter" });
-      resetTyping();
-    }, ENTER_DELAY_MS);
-  }
+  finishEnter();
+  if (e.key === "Enter" && !e.isComposing) enterTimer = setTimeout(finishEnter, ENTER_DELAY_MS);
 });
 
 field.addEventListener("focus", placeCaretAtEnd);
@@ -179,6 +189,7 @@ field.addEventListener("focus", placeCaretAtEnd);
 for (const el of document.querySelectorAll("[data-key]")) {
   el.addEventListener("pointerdown", (e) => {
     e.preventDefault(); // keep the focus (and the iOS keyboard) in the text field
+    finishEnter();
     sendNow({ type: "key", key: el.dataset.key });
     resetTyping();
   });
@@ -232,6 +243,7 @@ connection.addEventListener("status", (e) => {
 connection.addEventListener("error", (e) => showToast(e.detail.message));
 connection.addEventListener("pairerror", (e) => {
   $("pair-error").textContent = e.detail.message;
+  if (tokenStore.get()) showToast(e.detail.message); // still paired: that screen is hidden
 });
 
 $("status").addEventListener("click", () => connection.reconnect());

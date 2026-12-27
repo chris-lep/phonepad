@@ -25,6 +25,22 @@ class StateFileError(RuntimeError):
     """A state file exists but cannot be read or is not a JSON object."""
 
 
+def write_private_json(path: Path, data: Any) -> None:
+    """Write `data` to `path` atomically (temp file + rename), readable by the user only."""
+    ensure_private_dir(path.parent)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")  # mode 0600
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, sort_keys=True)
+            fh.write("\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        Path(tmp).replace(path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 class JsonFile:
     """A JSON object stored in `path`. A missing file reads as `default()`.
 
@@ -75,22 +91,9 @@ class JsonFile:
         with self._locked():
             data = self.read()
             result = change(data)
-            self._write(data)
+            write_private_json(self.path, data)
             return result
 
     def delete(self) -> None:
         with self._locked():
             self.path.unlink(missing_ok=True)
-
-    def _write(self, data: dict[str, Any]) -> None:
-        fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=f".{self.path.name}.")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                json.dump(data, fh, indent=2, sort_keys=True)
-                fh.write("\n")
-                fh.flush()
-                os.fsync(fh.fileno())
-            Path(tmp).replace(self.path)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise

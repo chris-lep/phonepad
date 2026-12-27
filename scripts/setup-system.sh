@@ -16,6 +16,7 @@ RULE='KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node
 PORT=8790
 SUBNET=""
 REMOVE=0
+ARGS="$*"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -28,7 +29,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ $EUID -ne 0 ]]; then
-  echo "Run with sudo: sudo $0 $*" >&2
+  echo "Run with sudo: sudo $0 $ARGS" >&2
   exit 1
 fi
 
@@ -43,7 +44,8 @@ if [[ $REMOVE -eq 1 ]]; then
   if command -v ufw >/dev/null; then
     # `ufw show added` lists rules even while ufw is inactive, e.g.
     #   ufw allow from 10.0.0.0/24 to any port 8790 proto tcp comment 'phonepad'
-    ufw show added | grep "comment 'phonepad'" | sed 's/^ufw //' | while read -r rule; do
+    # (grep finds nothing if there is no such rule: not an error)
+    ufw show added | { grep "comment 'phonepad'" || true; } | sed 's/^ufw //' | while read -r rule; do
       eval "ufw --force delete $rule" >/dev/null
       echo "removed ufw rule: $rule"
     done

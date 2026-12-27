@@ -187,7 +187,7 @@ def parse(raw: str) -> Message:
     """Decode and validate one message."""
     try:
         data = json.loads(raw)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # RecursionError: nested too deeply
         raise ProtocolError("not JSON") from exc
     if not isinstance(data, dict):
         raise ProtocolError("message must be an object")

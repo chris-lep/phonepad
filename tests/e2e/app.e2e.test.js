@@ -215,6 +215,37 @@ test("typing is sent live, Enter and special keys work", { skip }, async () => {
   assert.equal(await page.$eval("#type-field", (el) => el.value), "​");
 });
 
+test("nothing typed or pressed right after Return overtakes the Enter", { skip }, async () => {
+  const before = events().length;
+  // In the page, so everything happens within the delay before Enter is sent.
+  await page.evaluate(() => {
+    const field = document.getElementById("type-field");
+    const press = (key) => field.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    const type = (text) => {
+      field.value += text;
+      field.dispatchEvent(new InputEvent("input"));
+    };
+    press("a");
+    type("a");
+    press("Enter");
+    type("b"); // no key press: a late autocorrection, belongs before the Enter
+    press("c");
+    type("c");
+    press("Enter");
+    document
+      .querySelector('[data-key="tab"]')
+      .dispatchEvent(new PointerEvent("pointerdown", { cancelable: true }));
+  });
+  await until(() => events().length >= before + 6, "all events");
+  await new Promise((r) => setTimeout(r, 100)); // no second Enter from a timer left behind
+  assert.deepEqual(
+    events()
+      .slice(before)
+      .map((e) => e.text ?? e.key),
+    ["a", "b", "enter", "c", "enter", "tab"],
+  );
+});
+
 test("text typed during an outage is not sent, and nothing leaks after reconnect", {
   skip,
 }, async () => {
@@ -242,6 +273,16 @@ test("text typed during an outage is not sent, and nothing leaks after reconnect
 test("the token survives a reload", { skip }, async () => {
   await page.reload();
   await until(async () => (await statusText()) === "Connected", "reconnected");
+});
+
+test("a paired phone sees that a scanned code was wrong, and stays paired", { skip }, async () => {
+  const code = newPairingCode();
+  await page.goto(`${url}#code=${code === "000000" ? "111111" : "000000"}`);
+  await until(
+    () => page.$eval("#toast", (el) => !el.hidden && el.textContent.includes("Wrong or expired")),
+    "message",
+  );
+  await until(async () => (await statusText()) === "Connected", "still paired");
 });
 
 test("pairing again in a second tab keeps both tabs paired", { skip }, async () => {

@@ -30,13 +30,16 @@ def default_path() -> Path:
 
 
 def load(path: Path | None = None) -> Config:
-    """Read the settings file; a missing file gives the defaults."""
+    """Read `path`, or the default settings file, which may be missing (all defaults)."""
+    explicit = path is not None
     path = path or default_path()
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
+        if explicit:
+            raise ConfigError(f"{path}: no such file") from exc
         return Config()
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise ConfigError(f"{path}: {exc}") from exc
 
     unknown = set(data) - {"port", "pointer_backend", "advertise_host"}

@@ -139,6 +139,7 @@ def test_leftovers_from_a_crash_are_reclaimed_and_cleared(window: Any, tmp_path:
     crashed.type_text("xyz")  # maps three spare keycodes, then "crashes" without close()
     assert window.get_keyboard_mapping(first, count) != before
     assert record.exists()
+    assert record.stat().st_mode & 0o777 == 0o600
 
     session = XSession(DISPLAY)
     keyboard = XTestKeyboard(session, record)

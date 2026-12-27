@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, ClassVar, TypeVar
 
 from phonepad.input.base import InputUnavailableError, NotchAccumulator
+from phonepad.jsonstore import write_private_json
 from phonepad.keys import KEYS
 from phonepad.protocol import Button
 
@@ -229,10 +230,7 @@ class XTestKeyboard:
         if self._record is None:
             return
         try:
-            self._record.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            tmp = self._record.with_suffix(".tmp")
-            tmp.write_text(json.dumps(keycodes), encoding="utf-8")
-            tmp.replace(self._record)
+            write_private_json(self._record, keycodes)
         except OSError:
             log.warning("cannot record spare keycodes in %s", self._record, exc_info=True)
 
