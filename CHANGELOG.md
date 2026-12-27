@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
 ### Fixed
 
 - Typing works again after the laptop's keyboard layout is reloaded (for example by `setxkbmap`);
@@ -42,5 +44,6 @@ All notable changes to this project are documented here. The format follows
 - `phonepad service install` (autostart at login), `phonepad doctor`, `scripts/setup-system.sh`.
 - Home-screen web app (manifest, icons), dark and light theme.
 
-[Unreleased]: https://github.com/chris-lep/phonepad/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/chris-lep/phonepad/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/chris-lep/phonepad/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/chris-lep/phonepad/releases/tag/v0.1.0
